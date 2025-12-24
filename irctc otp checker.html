@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tatkal OTP Checker - IRCTC Tools</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #213d77; /* IRCTC Blue */
+            --secondary-color: #fb792b; /* IRCTC Orange */
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #ddd;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --table-head-bg: #213d77;
+            --table-head-text: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #4a90e2;
+            --secondary-color: #fb792b;
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333;
+            --table-head-bg: #333;
+            --table-head-text: #fb792b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: var(--card-bg);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            color: var(--secondary-color);
+        }
+
+        /* --- FIX: Perfect Circle Toggle Button --- */
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-color);
+            width: 40px;        /* Fixed Width */
+            height: 40px;       /* Fixed Height */
+            border-radius: 50%; /* Perfect Circle */
+            border: 1px solid var(--border-color);
+            display: flex;      /* Center Icon */
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color); /* Matches theme */
+        }
+        
+        .theme-toggle:hover {
+            background-color: var(--border-color); /* Hover effect */
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .search-box h2 {
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 16px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--secondary-color);
+        }
+
+        button.search-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        button.search-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Result Area */
+        .result-area {
+            margin-top: 30px;
+            display: none; /* Hidden by default */
+        }
+
+        .status-card {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .otp-yes {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        .otp-no {
+            background-color: rgba(40, 167, 69, 0.1);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+
+        /* Table */
+        .train-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .train-table th, .train-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .train-table th {
+            background-color: var(--table-head-bg);
+            color: var(--table-head-text);
+            font-weight: 600;
+        }
+
+        .train-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #777;
+            font-size: 0.9rem;
+            padding-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .input-group {
+                flex-direction: column;
+            }
+            .train-table th, .train-table td {
+                font-size: 14px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-train"></i> Tatkal OTP Checker
+        </div>
+        <div class="theme-toggle" onclick="toggleTheme()">
+            <i class="fas fa-moon" id="theme-icon"></i>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="search-box">
+            <h2><i class="fas fa-search"></i> Check Train OTP Status</h2>
+            <p style="margin-bottom: 15px; font-size: 0.9rem; opacity: 0.8;">Enter Train Number or Name to check if OTP is required for Tatkal booking.</p>
+            
+            <div class="input-group">
+                <input type="text" id="searchInput" placeholder="Ex: 12951 or Rajdhani" onkeyup="handleEnter(event)">
+                <button class="search-btn" onclick="checkOTP()">Check Now</button>
+            </div>
+        </div>
+
+        <div id="resultArea" class="result-area">
+            <div id="statusCard" class="status-card"></div>
+
+            <table class="train-table" id="resultTable">
+                <thead>
+                    <tr>
+                        <th>Sr. No</th>
+                        <th>Train No</th>
+                        <th>Train Name</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        &copy; 2025 Indian Railways Tools | Data updated as per latest list
+    </div>
+
+    <script>
+        // Database from your images
+        const otpTrainList = [
+            { sr: 1, number: "19045", name: "TAPTI GANGA EXP" },
+            { sr: 2, number: "12296", name: "SANGHA MITRA EX" },
+            { sr: 3, number: "12533", name: "PUSHPAK EXPRESS" },
+            { sr: 4, number: "22503", name: "DBRG VIVEK EXP" },
+            { sr: 5, number: "22537", name: "KUSHINAGAR EXP" },
+            { sr: 6, number: "20104", name: "AMH LTT SF EXP" },
+            { sr: 7, number: "11055", name: "GODAN EXPRESS" },
+            { sr: 8, number: "12834", name: "HWH ADI SUF EXP" },
+            { sr: 9, number: "12863", name: "HWH SMVB EXP" },
+            { sr: 10, number: "19038", name: "AVADH EXPRESS" },
+            { sr: 11, number: "12130", name: "AZAD HIND EXP" },
+            { sr: 12, number: "19489", name: "ADI GKP EXP" },
+            { sr: 13, number: "22504", name: "VIVEK EXPRESS" },
+            { sr: 14, number: "11062", name: "JYG LTT EXP" },
+            { sr: 15, number: "12321", name: "MUMBAI MAIL" },
+            { sr: 16, number: "12839", name: "CHENNAI MAIL" },
+            { sr: 17, number: "11061", name: "LTT JAYNAGAR EX" },
+            { sr: 18, number: "12810", name: "HWH CSMT MAIL" },
+            { sr: 19, number: "12703", name: "FALAKNUMA EXP" },
+            { sr: 20, number: "16220", name: "TPTY CMNR EXP" },
+            { sr: 21, number: "18409", name: "JAGANNATH EXP" },
+            { sr: 22, number: "16188", name: "ERS KIK EXPRESS" },
+            { sr: 23, number: "16593", name: "SBC NANDED EXP" },
+            { sr: 24, number: "22482", name: "DEE JU SF EXP" },
+            { sr: 25, number: "20423", name: "PATALKOT SF EXP" },
+            { sr: 26, number: "18611", name: "RNC BSBS EXP" },
+            { sr: 27, number: "13023", name: "HWH GAYA EXPRES" },
+            { sr: 28, number: "12853", name: "AMARKANTAK EXP" },
+            { sr: 29, number: "19015", name: "SAURASHTRA EXP" },
+            { sr: 30, number: "15084", name: "FBD CPR EXPRESS" },
+            { sr: 31, number: "11124", name: "BJU GWL MAIL" },
+            { sr: 32, number: "18117", name: "RAJYARANI EXP" },
+            { sr: 33, number: "22638", name: "WEST COAST EXP" },
+            { sr: 34, number: "13164", name: "HATE BAZARE EXP" },
+            { sr: 35, number: "17030", name: "HYB BJP EXP" },
+            { sr: 36, number: "13403", name: "VANANCHAL EXP" },
+            { sr: 37, number: "18234", name: "NARMADA EXPRESS" },
+            { sr: 38, number: "19344", name: "PANCHVALLEY EX" },
+            { sr: 39, number: "17302", name: "BGM MYS EXP" },
+            { sr: 40, number: "13024", name: "GAYA HWH EXPRES" },
+            { sr: 41, number: "19005", name: "SURAT BSL EXP" },
+            { sr: 42, number: "18624", name: "HTE IPR EXP" },
+            { sr: 43, number: "17479", name: "PURI TPTY EXP" },
+            { sr: 44, number: "15609", name: "GHY SANG EXPRES" },
+            { sr: 45, number: "13189", name: "SDAH BLGT EXP" },
+            { sr: 46, number: "17225", name: "AMARAVATHI EXP" },
+            { sr: 47, number: "13146", name: "RDP KOAA EXP" },
+            { sr: 48, number: "14053", name: "HIMACHAL EXP" },
+            { sr: 49, number: "18451", name: "TAPASWINI EXP" },
+            { sr: 50, number: "19255", name: "SURAT MAHUVA EX" },
+            { sr: 51, number: "13163", name: "HATE BAZARE EXP" },
+            { sr: 52, number: "17064", name: "AJANTA EXP" },
+            { sr: 53, number: "18006", name: "SAMALESWARI EXP" },
+            { sr: 54, number: "14164", name: "SANGAM EXP" },
+            { sr: 55, number: "13154", name: "GOUR EXPRESS" },
+            { sr: 56, number: "16328", name: "GUV MDU EXP" },
+            { sr: 57, number: "16187", name: "KIK ERS EXPRESS" },
+            { sr: 58, number: "18616", name: "KRIYA YOGA EXP" },
+            { sr: 59, number: "57405", name: "TPTY KRYP PASS" },
+            { sr: 60, number: "12191", name: "NZM JBP SF EXP" },
+            { sr: 61, number: "18107", name: "INTERCITY EXP" },
+            { sr: 62, number: "17249", name: "TPTY CCT EXP" },
+            { sr: 63, number: "14814", name: "BPL JU EXPRESS" },
+            { sr: 64, number: "18410", name: "SRI JAGANNATH E" },
+            { sr: 65, number: "53178", name: "LGL SDAH PSGN" },
+            { sr: 66, number: "13142", name: "TEESTA TORSHA" },
+            { sr: 67, number: "18242", name: "ABKP DURG EXP" },
+            { sr: 68, number: "14088", name: "RUNICHA EXP" },
+            { sr: 69, number: "15610", name: "SANG GHY EXPRES" },
+            { sr: 70, number: "18452", name: "TAPASWINI EXP" },
+            { sr: 71, number: "13029", name: "HWH MKA EXPRESS" },
+            { sr: 72, number: "11029", name: "KOYNA EXPRESS" },
+            { sr: 73, number: "14236", name: "BE BSB EXP" },
+            { sr: 74, number: "11025", name: "PUNE AMI EXP" },
+            { sr: 75, number: "15092", name: "TPU DOZ EXPRESS" },
+            { sr: 76, number: "15960", name: "KAMRUP EXPRESS" },
+            { sr: 77, number: "13329", name: "GANGADAMODAR EX" },
+            { sr: 78, number: "17029", name: "BJP HYB EXP" },
+            { sr: 79, number: "20424", name: "PATALKOT EXP" },
+            { sr: 80, number: "18518", name: "VSKP KRBA EXP" },
+            { sr: 81, number: "19315", name: "VIRBHUMI EXP" },
+            { sr: 82, number: "13330", name: "GANGADAMODAR EX" },
+            { sr: 83, number: "12157", name: "HUTATMA EXPRESS" },
+            { sr: 84, number: "18623", name: "IPR HATIA EXP" },
+            { sr: 85, number: "15611", name: "RNY SCL EXPRESS" },
+            { sr: 86, number: "15206", name: "CHITRAKOOT EXP" },
+            { sr: 87, number: "13205", name: "JANHIT EXP" },
+            { sr: 88, number: "15003", name: "CHAURICHAURA EX" },
+            { sr: 89, number: "13153", name: "GOUR EXPRESS" },
+            { sr: 90, number: "13033", name: "HWH KIR EXPRESS" },
+            { sr: 91, number: "15205", name: "CHITRAKOOT EXP" },
+            { sr: 92, number: "18626", name: "HTE PRNC EXP" },
+            { sr: 93, number: "12466", name: "RANTHAMBORE EXP" },
+            { sr: 94, number: "19223", name: "SBIB JAT EXP" },
+            { sr: 95, number: "11906", name: "HSX AGC EXP" },
+            { sr: 96, number: "17243", name: "GNT RGDA EXP" },
+            { sr: 97, number: "12465", name: "RANTHAMBHORE EX" },
+            { sr: 98, number: "19316", name: "VIRBHUMI EXP" },
+            { sr: 99, number: "14235", name: "BSB BE EXP" },
+            { sr: 100, number: "18241", name: "DURG ABKP EXP" }
+        ];
+
+        function checkOTP() {
+            const input = document.getElementById("searchInput").value.trim().toUpperCase();
+            const resultArea = document.getElementById("resultArea");
+            const statusCard = document.getElementById("statusCard");
+            const tableBody = document.getElementById("tableBody");
+            const resultTable = document.getElementById("resultTable");
+
+            if (input === "") {
+                alert("Please enter a Train Number or Name.");
+                return;
+            }
+
+            // Search logic (matches Train Number OR Train Name)
+            const match = otpTrainList.find(train => 
+                train.number.includes(input) || train.name.includes(input)
+            );
+
+            resultArea.style.display = "block";
+            tableBody.innerHTML = ""; // Clear previous results
+
+            if (match) {
+                // OTP Required Logic
+                statusCard.innerHTML = `<i class="fas fa-exclamation-triangle"></i> OTP REQUIRED!`;
+                statusCard.className = "status-card otp-yes";
+                
+                // Show Table Row
+                const row = `
+                    <tr>
+                        <td>${match.sr}</td>
+                        <td>${match.number}</td>
+                        <td>${match.name}</td>
+                    </tr>
+                `;
+                tableBody.innerHTML = row;
+                resultTable.style.display = "table";
+
+            } else {
+                // NO OTP Logic
+                statusCard.innerHTML = `<i class="fas fa-check-circle"></i> NO OTP REQUIRED`;
+                statusCard.className = "status-card otp-no";
+                
+                // Hide table since no match found in OTP list
+                resultTable.style.display = "none";
+            }
+        }
+
+        function handleEnter(e) {
+            if (e.key === "Enter") {
+                checkOTP();
+            }
+        }
+
+        // Dark Mode Logic
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById("theme-icon");
+            
+            if (body.getAttribute("data-theme") === "dark") {
+                body.removeAttribute("data-theme");
+                icon.classList.remove("fa-sun");
+                icon.classList.add("fa-moon");
+            } else {
+                body.setAttribute("data-theme", "dark");
+                icon.classList.remove("fa-moon");
+                icon.classList.add("fa-sun");
+            }
+        }
+    </script>
+</body>
+</html>
